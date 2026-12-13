@@ -2,6 +2,10 @@
 
 A **Cyber Threat Intelligence (CTI)** engineering platform that correlates multi-feed indicators (`ThreatFox`, `URLhaus`, `CISA KEV`, `MITRE ATT&CK`) into a **NetworkX + DuckDB knowledge graph**, suppresses false positives on shared/internal infrastructure, computes explainable **time-decayed confidence scores**, exports valid **STIX 2.1 Bundles**, and exposes deterministic tools over the **Model Context Protocol (MCP)** alongside an interactive **FastAPI** workbench UI.
 
+## Architecture
+
+![Threat Intel Graph & MCP Server Architecture](docs/architecture.svg)
+
 ## Key Capabilities
 
 1. **False-Positive Suppression (`allowlist.py`)**
