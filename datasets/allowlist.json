@@ -1,0 +1,58 @@
+{
+  "cidrs": [
+    {
+      "cidr": "1.1.1.1/32",
+      "category": "public_dns_resolver",
+      "reason": "Cloudflare public DNS resolver (1.1.1.1) — high-volume shared infrastructure"
+    },
+    {
+      "cidr": "8.8.8.8/32",
+      "category": "public_dns_resolver",
+      "reason": "Google public DNS resolver (8.8.8.8) — high-volume shared infrastructure"
+    },
+    {
+      "cidr": "9.9.9.9/32",
+      "category": "public_dns_resolver",
+      "reason": "Quad9 public DNS resolver (9.9.9.9)"
+    },
+    {
+      "cidr": "104.16.0.0/12",
+      "category": "shared_cdn",
+      "reason": "Cloudflare shared CDN anycast edge IP range"
+    }
+  ],
+  "domains": [
+    {
+      "domain": "cloudflare.net",
+      "category": "shared_cdn",
+      "reason": "Cloudflare shared CDN domain — suppress broad domain blocks"
+    },
+    {
+      "domain": "github.com",
+      "category": "trusted_saas",
+      "reason": "GitHub platform root domain — do not block entire host on URL sightings"
+    },
+    {
+      "domain": "microsoft.com",
+      "category": "trusted_vendor",
+      "reason": "Microsoft vendor infrastructure domain"
+    },
+    {
+      "domain": "shadowserver.org",
+      "category": "sinkhole",
+      "reason": "Known Shadowserver researcher sinkhole infrastructure"
+    },
+    {
+      "domain": "sinkhole.abuse.ch",
+      "category": "sinkhole",
+      "reason": "Known Abuse.ch researcher sinkhole domain"
+    }
+  ],
+  "hashes": [
+    {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "category": "known_benign_binary",
+      "reason": "Allowlisted signed corporate baseline binary"
+    }
+  ]
+}

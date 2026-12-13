@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Threat Intel Graph, Time-Decay Scoring &amp; MCP Workbench</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f1625;
+      --surface-2: #162036;
+      --border: #25344f;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --red: #f43f5e;
+      --orange: #fb923c;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --purple: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 80% 0%, #101e38 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    .container { max-width: 1460px; margin: 0 auto; padding: 22px 26px 48px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 22px; margin-bottom: 18px;
+    }
+    .topbar h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+    .topbar p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    .search-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 11px; font-size: 13px;
+    }
+    input[type="text"] { width: 290px; }
+    button {
+      background: var(--accent); color: #051320; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .chip {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--text); }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi .label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .value { font-size: 25px; font-weight: 700; margin-top: 4px; }
+    .kpi .sub { font-size: 12px; color: var(--muted); }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px; margin-bottom: 18px;
+    }
+    .panel-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .panel-header h2 { margin: 0; font-size: 16px; font-weight: 600; }
+    .split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 1120px) { .split { grid-template-columns: 1fr; } }
+
+    .graph-canvas {
+      width: 100%; height: 430px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .v-CRITICAL { background: rgba(244,63,94,0.16); color: var(--red); }
+    .v-HIGH { background: rgba(251,146,60,0.16); color: var(--orange); }
+    .v-MEDIUM { background: rgba(245,158,11,0.16); color: var(--amber); }
+    .v-LOW { background: rgba(56,189,248,0.16); color: var(--accent); }
+    .v-EXPIRED { background: rgba(148,163,184,0.16); color: var(--muted); }
+    .v-SUPPRESSED { background: rgba(16,185,129,0.16); color: var(--green); }
+    .tag {
+      display: inline-block; background: var(--bg); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 6px; font-family: var(--mono); font-size: 11.5px; margin: 2px 4px 2px 0;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; }
+    th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(56,189,248,0.06); }
+    tbody tr.selected { background: rgba(56,189,248,0.12); }
+
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; margin-top: 10px;
+    }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-family: var(--mono); font-size: 11.5px; max-height: 260px; overflow: auto;
+      white-space: pre-wrap; word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>Threat Intel Graph, Time-Decay Scoring &amp; MCP Workbench</h1>
+        <p>STIX 2.1 Correlation · CDN/Sinkhole FP Suppression · Multi-Hop Infrastructure Pivoting</p>
+      </div>
+      <div class="search-bar">
+        <input id="seedInput" type="text" value="198.51.100.42" placeholder="IOC, Campaign, Malware, or CVE..." />
+        <select id="hopsSelect">
+          <option value="1">1 hop</option>
+          <option value="2" selected>2 hops</option>
+          <option value="3">3 hops</option>
+        </select>
+        <button id="pivotBtn">Pivot &amp; Enrich</button>
+        <button id="stixBtn" class="secondary">Export STIX 2.1</button>
+      </div>
+    </div>
+
+    <div class="presets">
+      <span style="font-size:12px;color:var(--muted);padding-top:4px;">Quick investigations:</span>
+      <span class="chip" onclick="runSeed('198.51.100.42')">198.51.100.42 (Lumma C2)</span>
+      <span class="chip" onclick="runSeed('203.0.113.77')">203.0.113.77 (LockBit + KEV)</span>
+      <span class="chip" onclick="runSeed('1.1.1.1')">1.1.1.1 (Suppressed FP)</span>
+      <span class="chip" onclick="runSeed('192.0.2.99')">192.0.2.99 (Expired Stale)</span>
+      <span class="chip" onclick="runSeed('Operation Cobalt Dusk')">Operation Cobalt Dusk</span>
+      <span class="chip" onclick="runSeed('CVE-2024-3400')">CVE-2024-3400 (PAN-OS KEV)</span>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="split">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 id="graphTitle">Knowledge Graph Pivot</h2>
+          <label style="font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;">
+            <input id="includeSuppressedChk" type="checkbox" /> Include suppressed FPs
+          </label>
+        </div>
+        <svg id="graphSvg" class="graph-canvas" viewBox="0 0 780 430"></svg>
+        <div class="legend">
+          <span><span class="dot" style="background:#f43f5e"></span>Indicator</span>
+          <span><span class="dot" style="background:#38bdf8"></span>Infra (ASN / TLS Cert)</span>
+          <span><span class="dot" style="background:#fb923c"></span>Malware</span>
+          <span><span class="dot" style="background:#a78bfa"></span>Campaign / Actor</span>
+          <span><span class="dot" style="background:#f59e0b"></span>CVE / ATT&amp;CK</span>
+          <span style="margin-left:auto;">Click any node to pivot</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Blast Radius &amp; Pivot Intelligence</h2>
+        </div>
+        <div id="pivotSummary" style="font-size:13px;color:var(--muted);">Loading pivot graph...</div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Scored Indicators &amp; Allowlist Suppression</h2>
+          <select id="verdictFilter">
+            <option value="">All Verdicts</option>
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+            <option value="EXPIRED">EXPIRED</option>
+            <option value="SUPPRESSED">SUPPRESSED</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Indicator</th>
+                <th>Type</th>
+                <th>Score</th>
+                <th>Verdict</th>
+                <th>Sources</th>
+                <th>Age (d)</th>
+              </tr>
+            </thead>
+            <tbody id="indicatorsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Time-Decay &amp; Allowlist Simulator</h2>
+        </div>
+        <div id="simulatorPanel" style="font-size:13px;color:var(--muted);">
+          Select any indicator row on the left to inspect its score math and simulate time decay.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="stixPanel" style="display:none;">
+      <div class="panel-header">
+        <h2>STIX 2.1 Bundle Output</h2>
+        <button class="secondary" onclick="document.getElementById('stixPanel').style.display='none'">Hide</button>
+      </div>
+      <pre id="stixOutput"></pre>
+    </div>
+  </div>
+
+  <script>
+    const KIND_COLORS = {
+      indicator: "#f43f5e",
+      infrastructure: "#38bdf8",
+      malware: "#fb923c",
+      campaign: "#a78bfa",
+      threat_actor: "#c084fc",
+      vulnerability: "#f59e0b",
+      attack_pattern: "#eab308",
+    };
+
+    let allIndicators = [];
+    let selectedIndicator = "198.51.100.42";
+
+    function escapeHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function shortLabel(text) {
+      return text.length > 26 ? text.slice(0, 23) + "..." : text;
+    }
+
+    async function loadOverview() {
+      const ov = await (await fetch("/api/overview")).json();
+      const cards = [
+        { label: "Total Indicators", value: ov.total_indicators, sub: `${ov.source_counts.threatfox || 0} ThreatFox · ${ov.source_counts.urlhaus || 0} URLhaus` },
+        { label: "Active Threats", value: ov.active_indicators, sub: `CRIT ${ov.verdict_counts.CRITICAL || 0} · HIGH ${ov.verdict_counts.HIGH || 0}` },
+        { label: "Decayed (Expired)", value: ov.decayed_indicators, sub: "Below 15.0 threshold" },
+        { label: "Suppressed FPs", value: ov.suppressed_indicators, sub: "Allowlist / Sinkhole / RFC1918" },
+        { label: "Graph Topology", value: `${ov.total_nodes} / ${ov.total_edges}`, sub: "Nodes / Directed Edges" },
+        { label: "Shared Infra Hubs", value: ov.shared_infra_clusters.length, sub: "Multi-IOC ASNs & TLS Certs" },
+      ];
+      document.getElementById("kpiGrid").innerHTML = cards.map(c => `
+        <div class="kpi">
+          <div class="label">${escapeHtml(c.label)}</div>
+          <div class="value">${escapeHtml(c.value)}</div>
+          <div class="sub">${escapeHtml(c.sub)}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderSvgGraph(pivot) {
+      const svg = document.getElementById("graphSvg");
+      const width = 780, height = 430, cx = width / 2, cy = height / 2;
+      const nodes = pivot.nodes;
+      const edges = pivot.edges;
+      const positions = {};
+
+      const seedNode = nodes.find(n => n.id === pivot.seed_node_id);
+      if (seedNode) positions[seedNode.id] = { x: cx, y: cy };
+
+      const hop1 = nodes.filter(n => n.id !== pivot.seed_node_id && (n.attributes?.hop || 1) === 1);
+      const hop2 = nodes.filter(n => n.id !== pivot.seed_node_id && (n.attributes?.hop || 1) >= 2);
+
+      const placeRing = (list, radius, offsetAngle) => {
+        list.forEach((n, idx) => {
+          const angle = offsetAngle + (2 * Math.PI * idx) / Math.max(1, list.length);
+          positions[n.id] = {
+            x: cx + radius * Math.cos(angle),
+            y: cy + radius * Math.sin(angle),
+          };
+        });
+      };
+      placeRing(hop1, 118, -Math.PI / 2);
+      placeRing(hop2, 195, -Math.PI / 3);
+
+      const edgeLines = edges.map(e => {
+        const p1 = positions[e.source], p2 = positions[e.target];
+        if (!p1 || !p2) return "";
+        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        return `
+          <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#2d3f61" stroke-width="1.4" />
+          <text x="${mx}" y="${my - 3}" fill="#64748b" font-size="9" text-anchor="middle">${escapeHtml(e.relationship)}</text>
+        `;
+      }).join("");
+
+      const nodeCircles = nodes.map(n => {
+        const p = positions[n.id] || { x: cx, y: cy };
+        const isSeed = n.id === pivot.seed_node_id;
+        const fill = n.suppressed ? "#10b981" : (KIND_COLORS[n.kind] || "#94a3b8");
+        const r = isSeed ? 18 : 11;
+        return `
+          <g style="cursor:pointer;" onclick="runSeed(${escapeHtml(JSON.stringify(n.label.split(' (')[0]))})">
+            <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="#070b14" stroke-width="2" />
+            <text x="${p.x}" y="${p.y + r + 13}" fill="#e2e8f0" font-size="10.5" font-weight="${isSeed ? '700' : '500'}" text-anchor="middle">${escapeHtml(shortLabel(n.label))}</text>
+          </g>
+        `;
+      }).join("");
+
+      svg.innerHTML = edgeLines + nodeCircles;
+    }
+
+    async function runPivot() {
+      const seed = document.getElementById("seedInput").value.trim();
+      const hops = document.getElementById("hopsSelect").value;
+      const includeSuppressed = document.getElementById("includeSuppressedChk").checked;
+      if (!seed) return;
+
+      const [pivotResp, lookupResp] = await Promise.all([
+        fetch(`/api/pivot?seed=${encodeURIComponent(seed)}&max_hops=${hops}&include_suppressed=${includeSuppressed}`),
+        fetch(`/api/lookup?indicator=${encodeURIComponent(seed)}`),
+      ]);
+
+      const sumEl = document.getElementById("pivotSummary");
+      if (!pivotResp.ok) {
+        const lookupData = await lookupResp.json();
+        document.getElementById("graphSvg").innerHTML = "";
+        sumEl.innerHTML = `<div class="box"><strong>${escapeHtml(seed)}</strong> not in graph feeds. Verdict: <span class="badge v-${escapeHtml(lookupData.verdict)}">${escapeHtml(lookupData.verdict)}</span><br><small>${escapeHtml(lookupData.allowlist?.reason || "No observations recorded.")}</small></div>`;
+        return;
+      }
+
+      const pivot = await pivotResp.json();
+      document.getElementById("graphTitle").textContent = `Pivot Graph: ${pivot.seed} (${pivot.nodes.length} nodes, ${pivot.edges.length} edges)`;
+      renderSvgGraph(pivot);
+
+      const lookupData = await lookupResp.json();
+      if (lookupData.found) {
+        selectedIndicator = lookupData.indicator;
+        simulateSelected(null, false);
+      }
+
+      const chips = (arr) => arr.length ? arr.map(x => `<span class="tag">${escapeHtml(x)}</span>`).join("") : `<span style="color:var(--muted);">None</span>`;
+      sumEl.innerHTML = `
+        ${lookupData.found && lookupData.allowlist.suppressed ? `
+          <div class="box" style="border-color:rgba(16,185,129,0.5);">
+            <span class="badge v-SUPPRESSED">SUPPRESSED FALSE POSITIVE</span>
+            <div style="margin-top:6px;color:var(--text);">${escapeHtml(lookupData.allowlist.reason)}</div>
+          </div>
+        ` : ""}
+        <div class="box">
+          <div><strong>Malware Families:</strong><div style="margin-top:4px;">${chips(pivot.malware_families)}</div></div>
+          <div style="margin-top:10px;"><strong>Campaigns &amp; Actors:</strong><div style="margin-top:4px;">${chips([...pivot.campaigns, ...pivot.threat_actors])}</div></div>
+          <div style="margin-top:10px;"><strong>Shared Infrastructure (ASN / TLS):</strong><div style="margin-top:4px;">${chips(pivot.shared_infrastructure)}</div></div>
+          <div style="margin-top:10px;"><strong>CVEs &amp; ATT&amp;CK:</strong><div style="margin-top:4px;">${chips([...pivot.cves, ...pivot.attack_techniques])}</div></div>
+          <div style="margin-top:10px;"><strong>Related Indicators (${pivot.related_indicators.length}):</strong>
+            <div style="margin-top:6px;">
+              ${pivot.related_indicators.map(r => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="runSeed(${escapeHtml(JSON.stringify(r.indicator))})">
+                  <span class="mono">${escapeHtml(r.indicator)}</span>
+                  <span><strong>${r.score.final_score}</strong> <span class="badge v-${escapeHtml(r.score.verdict)}">${escapeHtml(r.score.verdict)}</span></span>
+                </div>
+              `).join("") || '<span style="color:var(--muted);">No additional indicators within hop radius.</span>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function runSeed(val) {
+      document.getElementById("seedInput").value = val;
+      runPivot();
+    }
+
+    async function loadIndicators() {
+      const verdict = document.getElementById("verdictFilter").value;
+      const url = verdict ? `/api/indicators?verdict=${encodeURIComponent(verdict)}` : "/api/indicators";
+      allIndicators = await (await fetch(url)).json();
+      const tbody = document.getElementById("indicatorsBody");
+      tbody.innerHTML = allIndicators.map(item => `
+        <tr class="${item.indicator === selectedIndicator ? 'selected' : ''}" onclick="selectForSimulation(${escapeHtml(JSON.stringify(item.indicator))})">
+          <td class="mono">${escapeHtml(shortLabel(item.indicator))}</td>
+          <td>${escapeHtml(item.indicator_type)}</td>
+          <td><strong>${item.score.final_score}</strong></td>
+          <td><span class="badge v-${escapeHtml(item.score.verdict)}">${escapeHtml(item.score.verdict)}</span></td>
+          <td>${item.score.corroboration_sources}</td>
+          <td>${item.score.age_days}</td>
+        </tr>
+      `).join("");
+    }
+
+    function selectForSimulation(ind) {
+      selectedIndicator = ind;
+      loadIndicators();
+      simulateSelected(null, false);
+    }
+
+    async function simulateSelected(ageOverride, disableAllowlist) {
+      const body = {
+        indicator: selectedIndicator,
+        age_days_override: ageOverride,
+        disable_allowlist: disableAllowlist,
+      };
+      const resp = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const e = data.enrichment;
+      const s = e.score;
+      const sliderVal = ageOverride !== null ? ageOverride : Math.round(s.age_days);
+
+      const curveBars = data.decay_curve.map(pt => `
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+          <div style="font-size:11px;color:var(--text);">${pt.score}</div>
+          <div style="width:24px;height:70px;background:var(--surface-2);border-radius:4px;display:flex;align-items:flex-end;">
+            <div style="width:100%;height:${Math.max(2, pt.score * 0.7)}px;background:${pt.verdict === 'SUPPRESSED' ? 'var(--green)' : 'var(--accent)'};border-radius:4px;"></div>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);">${pt.age_days}d</div>
+        </div>
+      `).join("");
+
+      document.getElementById("simulatorPanel").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong class="mono" style="color:var(--text);font-size:14px;">${escapeHtml(e.indicator)}</strong>
+          <span class="badge v-${escapeHtml(s.verdict)}">${escapeHtml(s.verdict)} (${s.final_score})</span>
+        </div>
+        <div class="box">
+          <div><strong>Base Confidence:</strong> ${s.base_confidence} × Feed Weight ${s.feed_weight}</div>
+          <div><strong>Time Decay:</strong> age=${s.age_days}d / half-life=${s.half_life_days}d → factor <strong>${s.decay_factor}</strong></div>
+          <div><strong>Corroboration:</strong> ${s.corroboration_sources} source(s) → ${s.corroboration_multiplier}x &nbsp;|&nbsp; KEV/Ransomware Boost: +${s.context_boost}</div>
+          ${s.suppressed ? `<div style="color:var(--green);margin-top:4px;"><strong>Suppressed:</strong> ${escapeHtml(s.suppression_reason)}</div>` : ""}
+        </div>
+        <div class="box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <label style="font-size:12px;">Simulate Age: <strong id="ageValLabel">${sliderVal}d</strong></label>
+            <label style="font-size:12px;"><input id="bypassAlChk" type="checkbox" ${disableAllowlist ? "checked" : ""} /> Bypass Allowlist</label>
+          </div>
+          <input id="ageSlider" type="range" min="0" max="180" value="${Math.min(180, sliderVal)}" style="width:100%;margin-top:8px;" />
+          <div style="display:flex;gap:8px;margin-top:12px;">${curveBars}</div>
+        </div>
+      `;
+
+      document.getElementById("ageSlider").onchange = (ev) => {
+        simulateSelected(parseFloat(ev.target.value), document.getElementById("bypassAlChk").checked);
+      };
+      document.getElementById("bypassAlChk").onchange = (ev) => {
+        simulateSelected(parseFloat(document.getElementById("ageSlider").value), ev.target.checked);
+      };
+    }
+
+    document.getElementById("pivotBtn").addEventListener("click", runPivot);
+    document.getElementById("includeSuppressedChk").addEventListener("change", runPivot);
+    document.getElementById("verdictFilter").addEventListener("change", loadIndicators);
+    document.getElementById("stixBtn").addEventListener("click", async () => {
+      const seed = document.getElementById("seedInput").value.trim();
+      const hops = document.getElementById("hopsSelect").value;
+      const resp = await fetch(`/api/stix?seed=${encodeURIComponent(seed)}&max_hops=${hops}`);
+      document.getElementById("stixOutput").textContent = await resp.text();
+      document.getElementById("stixPanel").style.display = "block";
+      document.getElementById("stixPanel").scrollIntoView({ behavior: "smooth" });
+    });
+
+    loadOverview();
+    loadIndicators();
+    runPivot();
+  </script>
+</body>
+</html>

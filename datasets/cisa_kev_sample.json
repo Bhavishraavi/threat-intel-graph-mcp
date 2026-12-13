@@ -1,0 +1,42 @@
+[
+  {
+    "cveID": "CVE-2024-3400",
+    "vendorProject": "Palo Alto Networks",
+    "product": "PAN-OS",
+    "vulnerabilityName": "Palo Alto Networks PAN-OS Command Injection Vulnerability",
+    "dateAdded": "2024-04-12",
+    "dueDate": "2024-04-19",
+    "knownRansomwareCampaignUse": "Known",
+    "shortDescription": "Command injection vulnerability in GlobalProtect feature of PAN-OS allowing unauthenticated remote execution as root."
+  },
+  {
+    "cveID": "CVE-2023-4966",
+    "vendorProject": "Citrix",
+    "product": "NetScaler ADC and NetScaler Gateway",
+    "vulnerabilityName": "Citrix NetScaler ADC and Gateway Buffer Overflow (Citrix Bleed)",
+    "dateAdded": "2023-10-18",
+    "dueDate": "2023-11-08",
+    "knownRansomwareCampaignUse": "Known",
+    "shortDescription": "Sensitive information disclosure allowing session token hijacking on exposed NetScaler appliances."
+  },
+  {
+    "cveID": "CVE-2024-21412",
+    "vendorProject": "Microsoft",
+    "product": "Windows",
+    "vulnerabilityName": "Microsoft Windows SmartScreen Security Feature Bypass",
+    "dateAdded": "2024-02-13",
+    "dueDate": "2024-03-05",
+    "knownRansomwareCampaignUse": "Unknown",
+    "shortDescription": "Unauthenticated attacker can bypass SmartScreen checks via specially crafted internet shortcut files."
+  },
+  {
+    "cveID": "CVE-2021-44228",
+    "vendorProject": "Apache",
+    "product": "Log4j2",
+    "vulnerabilityName": "Apache Log4j2 Remote Code Execution Vulnerability",
+    "dateAdded": "2021-12-10",
+    "dueDate": "2021-12-24",
+    "knownRansomwareCampaignUse": "Known",
+    "shortDescription": "JNDI lookup injection in Log4j2 enabling remote code execution."
+  }
+]

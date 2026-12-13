@@ -1,0 +1,62 @@
+[
+  {
+    "url": "https://update-cdn-telemetry.example/loader.exe",
+    "host": "update-cdn-telemetry.example",
+    "host_ip": "198.51.100.42",
+    "payload_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "malware": "LummaStealer",
+    "confidence_level": 92,
+    "first_seen": "2026-12-10T06:00:00Z",
+    "last_seen": "2026-12-12T05:30:00Z",
+    "tags": ["exe", "stealer", "loader"],
+    "reference": "https://urlhaus.abuse.ch/url/sample-2001"
+  },
+  {
+    "url": "http://198.51.100.42:8080/stage2.bin",
+    "host": "198.51.100.42",
+    "host_ip": "198.51.100.42",
+    "payload_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "malware": "LummaStealer",
+    "confidence_level": 90,
+    "first_seen": "2026-12-10T08:30:00Z",
+    "last_seen": "2026-12-12T03:00:00Z",
+    "tags": ["payload", "c2"],
+    "reference": "https://urlhaus.abuse.ch/url/sample-2002"
+  },
+  {
+    "url": "https://telemetry-mirror-sync.example/beacon64.dll",
+    "host": "telemetry-mirror-sync.example",
+    "host_ip": "198.51.100.88",
+    "payload_sha256": null,
+    "malware": "CobaltStrike",
+    "confidence_level": 86,
+    "first_seen": "2026-12-09T14:00:00Z",
+    "last_seen": "2026-12-11T16:45:00Z",
+    "tags": ["dll", "cobaltstrike"],
+    "reference": "https://urlhaus.abuse.ch/url/sample-2003"
+  },
+  {
+    "url": "https://vpn-gateway-auth.example/patch-agent.ps1",
+    "host": "vpn-gateway-auth.example",
+    "host_ip": "203.0.113.77",
+    "payload_sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451",
+    "malware": "LockBit",
+    "confidence_level": 91,
+    "first_seen": "2026-12-09T09:15:00Z",
+    "last_seen": "2026-12-11T22:15:00Z",
+    "tags": ["powershell", "lockbit"],
+    "reference": "https://urlhaus.abuse.ch/url/sample-2004"
+  },
+  {
+    "url": "https://cdn.cloudflare.net/ajax/libs/jquery/3.6.4/jquery.min.js",
+    "host": "cdn.cloudflare.net",
+    "host_ip": null,
+    "payload_sha256": null,
+    "malware": "Unknown",
+    "confidence_level": 55,
+    "first_seen": "2026-12-11T04:00:00Z",
+    "last_seen": "2026-12-11T04:00:00Z",
+    "tags": ["noisy-fp", "cdn"],
+    "reference": "https://urlhaus.abuse.ch/url/sample-2005"
+  }
+]

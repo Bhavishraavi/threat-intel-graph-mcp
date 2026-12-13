@@ -1,0 +1,63 @@
+[
+  {
+    "campaign": "Operation Cobalt Dusk",
+    "threat_actor": "TA-542",
+    "first_seen": "2026-11-28T00:00:00Z",
+    "last_seen": "2026-12-12T04:10:00Z",
+    "description": "InfoStealer and Cobalt Strike staging cluster utilizing shared bulletproof ASN and reused TLS certificate across multiple rotating domains.",
+    "malware_families": ["LummaStealer", "CobaltStrike"],
+    "cves": ["CVE-2024-21412"],
+    "attack_techniques": [
+      {"id": "T1059.001", "name": "PowerShell"},
+      {"id": "T1105", "name": "Ingress Tool Transfer"},
+      {"id": "T1071.001", "name": "Web Protocols"}
+    ],
+    "indicators": [
+      "198.51.100.42",
+      "198.51.100.88",
+      "update-cdn-telemetry.example",
+      "telemetry-mirror-sync.example",
+      "https://update-cdn-telemetry.example/loader.exe",
+      "http://198.51.100.42:8080/stage2.bin",
+      "https://telemetry-mirror-sync.example/beacon64.dll",
+      "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a"
+    ]
+  },
+  {
+    "campaign": "Edge-VPN Ransomware Intrusion",
+    "threat_actor": "UNC-4890",
+    "first_seen": "2026-12-01T00:00:00Z",
+    "last_seen": "2026-12-12T01:15:00Z",
+    "description": "Edge appliance exploitation campaign chaining PAN-OS and Citrix Bleed vulnerabilities into rapid ransomware deployment.",
+    "malware_families": ["LockBit"],
+    "cves": ["CVE-2024-3400", "CVE-2023-4966"],
+    "attack_techniques": [
+      {"id": "T1190", "name": "Exploit Public-Facing Application"},
+      {"id": "T1003.001", "name": "LSASS Memory"},
+      {"id": "T1490", "name": "Inhibit System Recovery"}
+    ],
+    "indicators": [
+      "203.0.113.77",
+      "vpn-gateway-auth.example",
+      "https://vpn-gateway-auth.example/patch-agent.ps1",
+      "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451"
+    ]
+  },
+  {
+    "campaign": "Legacy Botnet Archive",
+    "threat_actor": "MummySpider",
+    "first_seen": "2026-04-01T00:00:00Z",
+    "last_seen": "2026-07-01T15:00:00Z",
+    "description": "Historical botnet delivery cluster included to validate exponential time-decay expiration of stale indicators.",
+    "malware_families": ["Emotet", "QakBot"],
+    "cves": ["CVE-2021-44228"],
+    "attack_techniques": [
+      {"id": "T1566.001", "name": "Spearphishing Attachment"},
+      {"id": "T1059.005", "name": "Visual Basic"}
+    ],
+    "indicators": [
+      "192.0.2.99",
+      "legacy-invoice-dl.example"
+    ]
+  }
+]
